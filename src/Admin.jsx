@@ -199,6 +199,9 @@ export default function Admin({ onClose }) {
   return (
     <section className="admin-panel">
       <h2>Panel de administración</h2>
+<p style={{ padding: '10px', background: '#eee', color: '#222' }}>
+  ID DE SESIÓN: {usuario?.$id || 'No identificado'}
+</p>
       <button onClick={onClose}>Volver al catálogo</button>
       <button onClick={async () => {
         await account.deleteSession({ sessionId: 'current' });
