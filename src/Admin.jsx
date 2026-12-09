@@ -31,7 +31,13 @@ export default function Admin({ onClose }) {
   };
 
   useEffect(() => {
-    account.get().then(setUsuario).catch(() => setUsuario(null));
+    account.get()
+      .then(u => {
+        console.log('ASTERIA - USUARIO AL ABRIR ADMIN:', u.$id);
+        console.log('ASTERIA - CORREO:', u.email);
+        setUsuario(u);
+      })
+      .catch(() => setUsuario(null));
   }, []);
 
   useEffect(() => {
@@ -55,7 +61,10 @@ export default function Admin({ onClose }) {
       setNuevaCategoria('');
       setError('');
       await cargar();
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      console.error('ERROR AL CREAR CATEGORÍA:', e);
+      setError(e.message);
+    }
   };
 
   const eliminarCategoria = async c => {
@@ -68,26 +77,69 @@ export default function Admin({ onClose }) {
       await tablesDB.deleteRow({ databaseId: DB, tableId: CAT, rowId: c.$id });
       setError('');
       await cargar();
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const guardar = async e => {
     e.preventDefault();
+
     try {
+      const usuarioActual = await account.get();
+
+      console.log('========== ASTERIA DIAGNÓSTICO ==========');
+      console.log('ID DE SESIÓN ANTES DE GUARDAR:', usuarioActual.$id);
+      console.log('CORREO DE SESIÓN:', usuarioActual.email);
+      console.log('ID ESPERADO DE CANDE: 6b19d7a3000e77baa47d');
+      console.log('=========================================');
+
       let imagen = form.imagen;
+
       if (foto) {
-        const archivo = await storage.createFile({ bucketId: BUCKET, fileId: ID.unique(), file: foto });
+        const archivo = await storage.createFile({
+          bucketId: BUCKET,
+          fileId: ID.unique(),
+          file: foto
+        });
         imagen = archivo.$id;
       }
+
       const datos = { ...form, precio: Number(form.precio), imagen };
-      if (editar) await tablesDB.updateRow({ databaseId: DB, tableId: TABLE, rowId: editar, data: datos });
-      else await tablesDB.createRow({ databaseId: DB, tableId: TABLE, rowId: ID.unique(), data: datos });
+
+      if (editar) {
+        await tablesDB.updateRow({
+          databaseId: DB,
+          tableId: TABLE,
+          rowId: editar,
+          data: datos
+        });
+      } else {
+        await tablesDB.createRow({
+          databaseId: DB,
+          tableId: TABLE,
+          rowId: ID.unique(),
+          data: datos
+        });
+      }
+
       setForm({ ...formularioVacio, categoria: categorias[0]?.nombre || '' });
       setFoto(null);
       setEditar(null);
       setError('');
       await cargar();
-    } catch (e) { setError(e.message); }
+
+    } catch (e) {
+      console.error('========== ERROR APPWRITE ==========');
+      console.error('MENSAJE:', e.message);
+      console.error('TIPO:', e.type);
+      console.error('CÓDIGO:', e.code);
+      console.error('RESPUESTA:', e.response);
+      console.error('ERROR COMPLETO:', e);
+      console.error('====================================');
+
+      setError(e.message);
+    }
   };
 
   const eliminar = async p => {
@@ -98,7 +150,9 @@ export default function Admin({ onClose }) {
         await storage.deleteFile({ bucketId: BUCKET, fileId: p.imagen }).catch(() => {});
       }
       await cargar();
-    } catch (e) { setError(e.message); }
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const seleccionar = p => {
@@ -117,9 +171,21 @@ export default function Admin({ onClose }) {
       <form onSubmit={async e => {
         e.preventDefault();
         try {
-          await account.createEmailPasswordSession({ email: e.target.email.value, password: e.target.password.value });
-          setUsuario(await account.get());
-        } catch (err) { setError(err.message); }
+          await account.createEmailPasswordSession({
+            email: e.target.email.value,
+            password: e.target.password.value
+          });
+
+          const usuarioActual = await account.get();
+
+          console.log('ASTERIA - ID DESPUÉS DEL LOGIN:', usuarioActual.$id);
+          console.log('ASTERIA - CORREO DESPUÉS DEL LOGIN:', usuarioActual.email);
+
+          setUsuario(usuarioActual);
+        } catch (err) {
+          console.error('ERROR DE LOGIN:', err);
+          setError(err.message);
+        }
       }}>
         <input name="email" type="email" placeholder="Correo" required />
         <input name="password" type="password" placeholder="Contraseña" required />
@@ -134,7 +200,10 @@ export default function Admin({ onClose }) {
     <section className="admin-panel">
       <h2>Panel de administración</h2>
       <button onClick={onClose}>Volver al catálogo</button>
-      <button onClick={async () => { await account.deleteSession({ sessionId: 'current' }); setUsuario(null); }}>Cerrar sesión</button>
+      <button onClick={async () => {
+        await account.deleteSession({ sessionId: 'current' });
+        setUsuario(null);
+      }}>Cerrar sesión</button>
 
       <h3>Categorías</h3>
       <form onSubmit={agregarCategoria}>
@@ -166,7 +235,11 @@ export default function Admin({ onClose }) {
         <textarea name="descripcion" placeholder="Descripción" value={form.descripcion} onChange={cambiar} />
         <input type="file" accept="image/*" onChange={e => setFoto(e.target.files[0])} />
         <button disabled={!categorias.length}>{editar ? 'Guardar cambios' : 'Agregar producto'}</button>
-        {editar && <button type="button" onClick={() => { setEditar(null); setForm({ ...formularioVacio, categoria: categorias[0]?.nombre || '' }); setFoto(null); }}>Cancelar</button>}
+        {editar && <button type="button" onClick={() => {
+          setEditar(null);
+          setForm({ ...formularioVacio, categoria: categorias[0]?.nombre || '' });
+          setFoto(null);
+        }}>Cancelar</button>}
       </form>
 
       <h3>Productos ({productos.length})</h3>
