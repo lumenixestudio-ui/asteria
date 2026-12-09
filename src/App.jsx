@@ -11,20 +11,11 @@ const CAT = 'categorias';
 const BUCKET = 'imagenes';
 const WHATSAPP = '5493624088148';
 
-const productosIniciales = [
-  { id: 1, nombre: 'Gargantilla Aurora', categoria: 'Bijouterie', precio: 12500, etiqueta: 'DESTACADO', imagen: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=900&auto=format&fit=crop&q=85', descripcion: 'Una gargantilla delicada que podés usar sola o combinar con otros collares.' },
-  { id: 2, nombre: 'Set Glow Beauty', categoria: 'Maquillaje', precio: 18900, etiqueta: 'NUEVO', imagen: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop&q=85', descripcion: 'Un set con productos de maquillaje para renovar tu neceser y probar nuevos looks.' },
-  { id: 3, nombre: 'Aros Elegance', categoria: 'Bijouterie', precio: 9800, etiqueta: '', imagen: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=900&auto=format&fit=crop&q=85', descripcion: 'Aros fáciles de combinar, ideales para usar durante el día o en una salida.' },
-  { id: 4, nombre: 'Collar Minimal', categoria: 'Bijouterie', precio: 14500, etiqueta: '', imagen: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=900&auto=format&fit=crop&q=85', descripcion: 'Un collar sencillo y delicado que queda bien con distintos estilos de ropa.' },
-  { id: 5, nombre: 'Beauty Essentials', categoria: 'Maquillaje', precio: 15900, etiqueta: 'DESTACADO', imagen: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=900&auto=format&fit=crop&q=85', descripcion: 'Productos para sumar a tu rutina de maquillaje y tener siempre a mano.' },
-  { id: 6, nombre: 'Pulsera Shine', categoria: 'Accesorios', precio: 8900, etiqueta: 'NUEVO', imagen: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=900&auto=format&fit=crop&q=85', descripcion: 'Una pulsera delicada para acompañar tus accesorios favoritos.' }
-];
-
 const formatoPrecio = precio => new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
   maximumFractionDigits: 0
-}).format(precio);
+}).format(Number(precio) || 0);
 
 const enlaceWhatsApp = producto => {
   const mensaje = `¡Hola! Me interesa el producto ${producto.nombre} (${formatoPrecio(producto.precio)}). ¿Está disponible?`;
@@ -49,7 +40,7 @@ function App() {
   const [categorias, setCategorias] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
-  const [productos, setProductos] = useState(productosIniciales);
+  const [productos, setProductos] = useState([]);
   const [administrar, setAdministrar] = useState(false);
 
   const cargarProductos = async () => {
@@ -83,7 +74,7 @@ function App() {
         ...new Set(c.rows.map(item => item.nombre).filter(Boolean))
       ];
 
-      setProductos([...productosIniciales, ...nuevos]);
+      setProductos(nuevos);
       setCategorias(nombresCategorias);
 
       console.table(nuevos.map(p => ({
@@ -110,7 +101,7 @@ function App() {
 
   const productosFiltrados = productos.filter(p =>
     (categoria === 'Todos' || p.categoria === categoria) &&
-    p.nombre.toLowerCase().includes(busqueda.toLowerCase())
+    (p.nombre || '').toLowerCase().includes(busqueda.toLowerCase())
   );
 
   const cerrarMenu = () => setMenuAbierto(false);
